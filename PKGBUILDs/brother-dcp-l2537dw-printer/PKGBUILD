@@ -15,10 +15,10 @@ _dlf_format=rpm
 # Other
 pkgname=(brother-${_printerid_head,,}-${_printerid_tail,,}-printer)      # pkgname="brother-hl1210w"
 pkgver=4.0.1
-pkgrel=0
+pkgrel=0.1
 pkgdesc="Brother ${_printerid_head}-${_printerid_tail} CUPS driver"      # After installing this, install printer from CUPS web interface"
 sha512sums=('c7eb0355d948fdb4ae7eeb8c7a772bc5f78bb582d7d78ae3da9095e95876711eab2ec4d04d85893f258e40ac98c8882a6a580964c49eb65725228c50152b14cb')
-url="https://download.brother.com/welcome/$_dlf/${_printerid_head,,}${_printerid_tail,,}pdrv-${pkgver}-$pkgrel.i386.$_dlf_format"
+url="https://download.brother.com/welcome/$_dlf/${_printerid_head,,}${_printerid_tail,,}pdrv-${pkgver}-${pkgrel%.*}.i386.$_dlf_format"
 license=(GPL)
 arch=(x86_64)
 depends=(
