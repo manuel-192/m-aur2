@@ -1,63 +1,56 @@
-#!/bin/bash
+# Maintainer: mie
 
-# Maintainer: lhark <lhark at hotmail dot fr>
+# Printer driver for Brother DCP-L2537DW.
 
-pkgname=brother-dcp-l2537dw-printer
-pkgver=4.0.0                 # this version: 02/11/2017 (4.0.0-1)
-pkgrel=1
+# https://download.brother.com/welcome/dlf103574/dcpl2537dwpdrv-4.0.1-0.i386.rpm
+# https://download.brother.com/welcome/dlf103575/dcpl2537dwpdrv-4.0.1-0.i386.deb
 
-pkgdesc="LPR and CUPS driver for the Brother DCP-L2537DW printer"
+# Printer specific settings:
+_printerid_head="DCP"
+_printerid_tail="L2537DW"
+_printerid="${_printerid_head}${_printerid_tail}"
+_dlf=dlf103574    # use rpm source package instead of deb
+_dlf_format=rpm
+
+# Other
+pkgname=(brother-${_printerid_head,,}-${_printerid_tail,,}-printer)      # pkgname="brother-hl1210w"
+pkgver=4.0.1
+pkgrel=0
+pkgdesc="Brother ${_printerid_head}-${_printerid_tail} CUPS driver"      # After installing this, install printer from CUPS web interface"
+sha512sums=('c7eb0355d948fdb4ae7eeb8c7a772bc5f78bb582d7d78ae3da9095e95876711eab2ec4d04d85893f258e40ac98c8882a6a580964c49eb65725228c50152b14cb')
+url="https://download.brother.com/welcome/$_dlf/${_printerid_head,,}${_printerid_tail,,}pdrv-${pkgver}-$pkgrel.i386.$_dlf_format"
+license=(GPL)
 arch=(x86_64)
-url="https://support.brother.com"
-license=("EULA")
-
-_folderid=dlf103575
-_pkgfile=dcpl2537dwpdrv-${pkgver}-$pkgrel.i386.deb
-
-source=(
-    "https://download.brother.com/welcome/$_folderid/$_pkgfile"
-    version-check
+depends=(
+    'cups>=2.4.20'
 )
-sha256sums=('4860711eb65de5ea1c20814fb9f061c18ac5b18e1375f77a7433a1804a6e6faf'
-            'c85b4aa87670e806860fc63ce0c3179fceeb86810a08d32e4f0b738457e13fea')
-depends=(cups)
-
-#_version_check() {
-#    ./version-check $pkgname $pkgver
-#    https://support.brother.com/g/b/downloadlist.aspx?c=fi&lang=fi&prod=dcpl2537dw_eu&os=128&flang=English
-#}
+source=(
+   "$url"
+)
 
 package() {
-  # This package is based off of the brother-mfc-l2710dw package due to the identical packaging. All credit should go to enginefeeder101 for the script.
+    mkdir -p "$pkgdir/usr/share/cups/model/"
+    mkdir -p "$pkgdir/usr/lib/cups/filter/"
 
-  local model="DCPL2537DW"
+    cp -r "$srcdir/opt/" "$pkgdir/opt/"
 
-  rm -f control.tar.gz debian-binary
-  tar xf data.tar.gz
+    cp "$srcdir/opt/brother/Printers/${_printerid}/cupswrapper/brother-${_printerid}-cups-en.ppd" "$pkgdir/usr/share/cups/model/brother-${_printerid}-cups-en.ppd"
+    #cp "$srcdir/opt/brother/Printers/${_printerid}/cupswrapper/lpdwrapper"                        "$pkgdir/usr/lib/cups/filter/brother_lpdwrapper_${_printerid}"
+    ln -s "/opt/brother/Printers/${_printerid}/cupswrapper/lpdwrapper" "$pkgdir/usr/lib/cups/filter/brother_lpdwrapper_${_printerid}"
 
-  mkdir -p "$pkgdir/opt"
-  cp -R "$srcdir/opt/brother" "$pkgdir/opt"
+    # symlink for the PPD
+    install -d "$pkgdir/opt/cups/model/"
+    ln -s "/opt/brother/Printers/${_printerid}/cupswrapper/brother-${_printerid}-cups-en.ppd" "$pkgdir/opt/cups/model/"
 
-  # /etc/printcap is managed by cups
-  find "$pkgdir" -type f -name 'setupPrintcap*' -delete
+    # a couple architecture-specific symlinks
+    ln -s "/opt/brother/Printers/${_printerid}/lpd/$CARCH/brprintconflsr3" "$pkgdir/opt/brother/Printers/${_printerid}/lpd/"
+    ln -s "/opt/brother/Printers/${_printerid}/lpd/$CARCH/rawtobr3" "$pkgdir/opt/brother/Printers/${_printerid}/lpd/"
 
-  # symlink for lpdwrapper so it correctly figures out the printer model from the path
-  install -d "$pkgdir/usr/lib/cups/filter/"
-  ln -s "/opt/brother/Printers/$model/cupswrapper/lpdwrapper" "$pkgdir/usr/lib/cups/filter/brother_lpdwrapper_$model"
+    # symlink for inf because it tries to execute it there
+    ln -s "/opt/brother/Printers/${_printerid}/inf" "$pkgdir/opt/brother/Printers/${_printerid}/lpd/"
 
-  # symlink for the PPD
-  install -d "$pkgdir/opt/cups/model/"
-  ln -s "/opt/brother/Printers/$model/cupswrapper/brother-$model-cups-en.ppd" "$pkgdir/opt/cups/model/"
+    rm -rf "$pkgdir/opt/brother/Printers/${_printerid}/lpd/"{i686,armv7l}   # remove unused stuff because of 'strip' feature
+    find "$pkgdir" -type f -name 'setupPrintcap*' -delete                   # /etc/printcap is managed by cups
 
-  # a couple architecture-specific symlinks
-  ln -s "/opt/brother/Printers/$model/lpd/$CARCH/brprintconflsr3" "$pkgdir/opt/brother/Printers/$model/lpd/"
-  ln -s "/opt/brother/Printers/$model/lpd/$CARCH/rawtobr3" "$pkgdir/opt/brother/Printers/$model/lpd/"
-
-  # symlink for inf because it tries to execute it there
-  ln -s "/opt/brother/Printers/$model/inf" "$pkgdir/opt/brother/Printers/$model/lpd/"
-
-  rm ../$_pkgfile
+    rm -f ../*.$_dlf_format                                                 # cleanup
 }
-# https://download.brother.com/welcome/dlf006893/linux-brprinter-installer-2.2.2-1.gz
-# https://download.brother.com/welcome/dlf103575/dcpl2537dwpdrv-4.0.0-1.i386.deb
-# https://download.brother.com/welcome/dlf006645/brscan4-0.4.9-1.amd64.deb
